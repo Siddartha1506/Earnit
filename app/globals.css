@@ -1,26 +1,93 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #FAFAF7;
+  --foreground: #1F2937;
+  --primary: #0F9D58;
+  --primary-dark: #0B8047;
+  --primary-soft: #E8F7EF;
+  --accent: #FFB300;
+  --accent-soft: #FFF7E0;
+  --muted: #6B7280;
+  --border: #E5E7EB;
+  --card: #FFFFFF;
+  --error: #DC2626;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-error: var(--error);
+  --font-sans: var(--font-poppins), "Poppins", system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background-color: #FAFAF7;
+  color: #1F2937;
+  font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tactile press feedback for mobile cards and buttons */
+.pressable {
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms ease;
+}
+.pressable:active {
+  transform: scale(0.975);
+}
+
+/* Subtle page entrance */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.animate-fade-up {
+  animation: fadeSlideUp 220ms ease-out both;
+}
+
+/* Success checkmark stroke animation */
+@keyframes drawCheck {
+  from {
+    stroke-dashoffset: 60;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-check-draw {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: drawCheck 450ms ease-out 120ms forwards;
+}
+
+/* Hide scrollbars cleanly for horizontal category rails */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Leaflet overrides for mobile-first rounded container */
+.leaflet-container {
+  font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
+  z-index: 1;
+}
+
+.earnit-price-marker {
+  background: transparent;
+  border: none;
 }
