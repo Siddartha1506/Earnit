@@ -22,6 +22,7 @@ import { useCart } from "@/hooks/useCart";
 import { useLocation } from "@/hooks/useLocation";
 import { useToast } from "@/hooks/useToast";
 import { FALLBACK_LISTING_IMAGE } from "@/lib/constants";
+import { DEMO_REVIEWS, getAllDemoListings } from "@/lib/demo-data";
 import { formatDistance, formatRs, haversineKm } from "@/lib/format";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
@@ -50,7 +51,7 @@ export default function ListingDetailPage() {
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
     const id = params?.id;
-    if (!supabase || !id) {
+    if (!id) {
       const t = setTimeout(() => setLoading(false), 0);
       return () => clearTimeout(t);
     }
@@ -58,11 +59,29 @@ export default function ListingDetailPage() {
     let active = true;
 
     async function load() {
-      if (!supabase) return;
       await Promise.resolve();
       setLoading(true);
 
-      const { data: listingRow } = await supabase
+      const loadDemoFallback = () => {
+        const match = getAllDemoListings(lat, lng).find((d) => d.id === id);
+        if (!match) {
+          setListing(null);
+          setLoading(false);
+          return;
+        }
+        setListing(match);
+        setOwner(match.owner ?? null);
+        setCategory(match.category ?? null);
+        setReviews(DEMO_REVIEWS[match.id] || []);
+        setLoading(false);
+      };
+
+      if (!supabase || String(id).startsWith("demo-")) {
+        loadDemoFallback();
+        return;
+      }
+
+      const { data: listingRow, error: listingErr } = await supabase
         .from("listings")
         .select("*")
         .eq("id", id)
@@ -70,9 +89,8 @@ export default function ListingDetailPage() {
 
       if (!active) return;
 
-      if (!listingRow) {
-        setListing(null);
-        setLoading(false);
+      if (listingErr || !listingRow) {
+        loadDemoFallback();
         return;
       }
 
@@ -202,6 +220,8 @@ export default function ListingDetailPage() {
       type: listing.type,
       photo_url: listing.photo_url,
       area: listing.area || owner?.area || "Koratla",
+      lat: listing.lat,
+      lng: listing.lng,
       option: selectedOption,
       price_per_day: Number(listing.price_per_day),
       price_with_owner:
@@ -218,7 +238,7 @@ export default function ListingDetailPage() {
       <button
         type="button"
         onClick={() => router.back()}
-        className="inline-flex items-center gap-1.5 rounded-xl px-2 py-1 text-sm font-semibold text-[#6B7280] hover:bg-black/5 hover:text-[#1F2937] cursor-pointer"
+        className="inline-flex items-center gap-1.5 rounded-xl px-2 py-1 text-sm font-semibold text-[#5C5558] hover:bg-black/5 hover:text-[#2B2B2B] cursor-pointer"
       >
         <ArrowLeft className="h-4 w-4" />
         Back
@@ -236,7 +256,7 @@ export default function ListingDetailPage() {
             {listing.type === "skill" ? "Skill" : "Item"}
           </Badge>
           {category && (
-            <Badge className="bg-white/95 text-[#1F2937] shadow-xs px-3 py-1">
+            <Badge className="bg-white/95 text-[#2B2B2B] shadow-xs px-3 py-1">
               {category.name}
             </Badge>
           )}
@@ -246,23 +266,23 @@ export default function ListingDetailPage() {
       {/* Title, Distance, Owner */}
       <div>
         <div className="flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-bold text-[#1F2937]">
+          <h1 className="text-2xl font-bold text-[#2B2B2B]">
             {listing.title}
           </h1>
           {avgRating !== null && (
-            <div className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#FFF7E0] px-2.5 py-1 text-sm font-bold text-[#9A6700]">
-              <Star className="h-4 w-4 fill-[#FFB300] text-[#FFB300]" />
+            <div className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#FFE6EE] px-2.5 py-1 text-sm font-bold text-[#8B1E3F]">
+              <Star className="h-4 w-4 fill-[#F48FB1] text-[#F48FB1]" />
               {avgRating.toFixed(1)}
-              <span className="text-xs font-normal text-[#6B7280]">
+              <span className="text-xs font-normal text-[#5C5558]">
                 ({reviews.length})
               </span>
             </div>
           )}
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-[#6B7280]">
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-[#5C5558]">
           <span className="inline-flex items-center gap-1">
-            <MapPin className="h-4 w-4 text-[#0F9D58]" />
+            <MapPin className="h-4 w-4 text-[#8B1E3F]" />
             {distanceKm !== undefined ? formatDistance(distanceKm) : "Nearby"} ·{" "}
             {listing.area || owner?.area || "Koratla"}
           </span>
@@ -273,25 +293,25 @@ export default function ListingDetailPage() {
       <Card>
         <CardContent className="flex items-center justify-between gap-3 p-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0F9D58] text-base font-bold text-white">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#8B1E3F] text-base font-bold text-white">
               {(owner?.full_name || "N")[0].toUpperCase()}
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <p className="text-sm font-bold text-[#1F2937]">
+                <p className="text-sm font-bold text-[#2B2B2B]">
                   {owner?.full_name || "Verified Neighbor"}
                 </p>
                 {owner?.is_verified && (
                   <span
-                    title="Verified EarnIt Member"
-                    className="inline-flex items-center gap-0.5 rounded-full bg-[#E8F7EF] px-2 py-0.5 text-[11px] font-semibold text-[#0B8047]"
+                    title="Verified Rent tree Member"
+                    className="inline-flex items-center gap-0.5 rounded-full bg-[#FFE6EE] px-2 py-0.5 text-[11px] font-semibold text-[#8B1E3F]"
                   >
-                    <BadgeCheck className="h-3.5 w-3.5 text-[#0F9D58]" />
+                    <BadgeCheck className="h-3.5 w-3.5 text-[#8B1E3F]" />
                     Verified
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#6B7280]">
+              <p className="text-xs text-[#5C5558]">
                 {owner?.area || "Koratla, Telangana"}
                 {avgRating !== null
                   ? ` · ★ ${avgRating.toFixed(1)} (${reviews.length} reviews)`
@@ -317,24 +337,24 @@ export default function ListingDetailPage() {
       />
 
       {/* Deposit & Trust Shield Box */}
-      <div className="rounded-2xl border border-[#0F9D58]/25 bg-[#E8F7EF]/60 p-4">
+      <div className="rounded-2xl border border-[#8B1E3F]/25 bg-[#FFE6EE]/60 p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#0F9D58]" />
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#8B1E3F]" />
             <div>
-              <p className="text-sm font-bold text-[#1F2937]">
+              <p className="text-sm font-bold text-[#2B2B2B]">
                 {Number(listing.deposit) > 0
                   ? `${formatRs(listing.deposit)} Refundable Deposit`
                   : "Trust Shield Protected"}
               </p>
-              <p className="text-xs font-medium text-[#0B8047]">
+              <p className="text-xs font-medium text-[#8B1E3F]">
                 Refunded after safe return · Handover &amp; return photos verified
                 in app
               </p>
             </div>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-4 gap-1.5 border-t border-[#0F9D58]/15 pt-3 text-center text-[11px] font-semibold text-[#1F2937]">
+        <div className="mt-3 grid grid-cols-4 gap-1.5 border-t border-[#8B1E3F]/15 pt-3 text-center text-[11px] font-semibold text-[#2B2B2B]">
           <div className="rounded-xl bg-white/80 px-1.5 py-2">
             1. Deposit held
           </div>
@@ -344,7 +364,7 @@ export default function ListingDetailPage() {
           <div className="rounded-xl bg-white/80 px-1.5 py-2">
             3. Return photo
           </div>
-          <div className="rounded-xl bg-white/80 px-1.5 py-2 text-[#0F9D58]">
+          <div className="rounded-xl bg-white/80 px-1.5 py-2 text-[#8B1E3F]">
             4. Refunded
           </div>
         </div>
@@ -354,10 +374,10 @@ export default function ListingDetailPage() {
       {listing.description && (
         <Card>
           <CardContent className="p-4">
-            <h2 className="text-sm font-bold text-[#1F2937]">
+            <h2 className="text-sm font-bold text-[#2B2B2B]">
               About this {listing.type === "skill" ? "service" : "item"}
             </h2>
-            <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#6B7280]">
+            <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#5C5558]">
               {listing.description}
             </p>
           </CardContent>
@@ -365,12 +385,12 @@ export default function ListingDetailPage() {
       )}
 
       {/* Add to Cart Action Bar */}
-      <div className="flex flex-col gap-2.5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2.5 rounded-2xl border border-[#F48FB1]/40 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs text-[#6B7280]">Selected daily rate</p>
-          <p className="text-xl font-bold text-[#0F9D58]">
+          <p className="text-xs text-[#5C5558]">Selected daily rate</p>
+          <p className="text-xl font-bold text-[#8B1E3F]">
             {formatRs(activeDailyPrice)}
-            <span className="text-xs font-normal text-[#6B7280]">/day</span>
+            <span className="text-xs font-normal text-[#5C5558]">/day</span>
           </p>
         </div>
         <div className="flex gap-2">
@@ -399,11 +419,11 @@ export default function ListingDetailPage() {
 
       {/* Reviews Section */}
       <div className="space-y-3 pt-2">
-        <h2 className="text-base font-bold text-[#1F2937]">
+        <h2 className="text-base font-bold text-[#2B2B2B]">
           Neighbor Reviews ({reviews.length})
         </h2>
         {reviews.length === 0 ? (
-          <div className="rounded-2xl border border-gray-100 bg-white p-5 text-center text-sm text-[#6B7280]">
+          <div className="rounded-2xl border border-[#FFE6EE] bg-white p-5 text-center text-sm text-[#5C5558]">
             No reviews yet. Be the first to book and share feedback!
           </div>
         ) : (
@@ -413,20 +433,20 @@ export default function ListingDetailPage() {
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E8F7EF] text-xs font-bold text-[#0B8047]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FFE6EE] text-xs font-bold text-[#8B1E3F]">
                         {(review.reviewer?.full_name || "N")[0].toUpperCase()}
                       </span>
-                      <span className="text-sm font-semibold text-[#1F2937]">
+                      <span className="text-sm font-semibold text-[#2B2B2B]">
                         {review.reviewer?.full_name || "Koratla Neighbor"}
                       </span>
                     </div>
-                    <span className="inline-flex items-center gap-0.5 rounded-lg bg-[#FFF7E0] px-2 py-0.5 text-xs font-bold text-[#9A6700]">
-                      <Star className="h-3 w-3 fill-[#FFB300] text-[#FFB300]" />
+                    <span className="inline-flex items-center gap-0.5 rounded-lg bg-[#FFE6EE] px-2 py-0.5 text-xs font-bold text-[#8B1E3F]">
+                      <Star className="h-3 w-3 fill-[#F48FB1] text-[#F48FB1]" />
                       {review.rating}
                     </span>
                   </div>
                   {review.comment && (
-                    <p className="mt-2 text-sm text-[#6B7280]">
+                    <p className="mt-2 text-sm text-[#5C5558]">
                       {review.comment}
                     </p>
                   )}

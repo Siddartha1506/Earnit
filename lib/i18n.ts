@@ -25,7 +25,7 @@ export interface TranslationDictionary {
 
 export const DICTIONARY: Record<AppLanguage, TranslationDictionary> = {
   en: {
-    tagline: "Turn What You Have Into What You Earn",
+    tagline: "Rent it • Earn from it",
     greetingPrefix: "Namaste",
     greetingNeighbor: "Neighbor",
     searchPlaceholder: "Search car, camera, DJ, electrician...",

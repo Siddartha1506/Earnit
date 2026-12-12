@@ -12,8 +12,12 @@ import {
   Plus,
   Power,
   Save,
+  ShieldCheck,
+  Sparkles,
+  Truck,
 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { SleepingInventoryCard } from "@/components/SleepingInventoryCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +26,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useToast } from "@/hooks/useToast";
 import { FALLBACK_LISTING_IMAGE, KORATLA_AREAS } from "@/lib/constants";
+import { getAllDemoListings, toggleDemoListingActive } from "@/lib/demo-data";
 import { formatRs } from "@/lib/format";
 import { LANGUAGE_LABELS, type AppLanguage } from "@/lib/i18n";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -29,8 +34,14 @@ import type { Listing } from "@/types/database";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, profile, loading: authLoading, refreshProfile, signOut } =
-    useAuth();
+  const {
+    user,
+    profile,
+    isDemoMode,
+    loading: authLoading,
+    refreshProfile,
+    signOut,
+  } = useAuth();
   const { language, setLanguage } = useLanguage();
   const { showToast } = useToast();
 
@@ -49,19 +60,36 @@ export default function ProfilePage() {
   const loadMyListings = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
     await Promise.resolve();
-    if (!supabase || !user) {
+    if (!user) {
       setLoadingListings(false);
       return;
     }
     setLoadingListings(true);
-    const { data } = await supabase
+    if (isDemoMode || !supabase) {
+      setMyListings(
+        getAllDemoListings(18.8167, 78.7167).filter(
+          (l) => l.owner_id === user.id
+        )
+      );
+      setLoadingListings(false);
+      return;
+    }
+    const { data, error } = await supabase
       .from("listings")
       .select("*")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false });
-    setMyListings((data as Listing[]) || []);
+    if (error) {
+      setMyListings(
+        getAllDemoListings(18.8167, 78.7167).filter(
+          (l) => l.owner_id === user.id
+        )
+      );
+    } else {
+      setMyListings((data as Listing[]) || []);
+    }
     setLoadingListings(false);
-  }, [user]);
+  }, [isDemoMode, user]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -74,7 +102,11 @@ export default function ProfilePage() {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const supabase = getSupabaseBrowserClient();
-    if (!supabase || !user) return;
+    if (!user) return;
+    if (isDemoMode || !supabase) {
+      showToast("Profile updated for demo session!", "success");
+      return;
+    }
 
     setSaving(true);
     const { error } = await supabase
@@ -96,6 +128,15 @@ export default function ProfilePage() {
   };
 
   const toggleListingActive = async (listing: Listing) => {
+    if (isDemoMode || listing.id.startsWith("demo-")) {
+      toggleDemoListingActive(listing.id);
+      showToast(
+        listing.is_active ? "Listing paused" : "Listing activated",
+        "info"
+      );
+      loadMyListings();
+      return;
+    }
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
     const { error } = await supabase
@@ -124,8 +165,8 @@ export default function ProfilePage() {
       <div className="mx-auto max-w-lg space-y-5 py-8 animate-fade-up">
         <Card>
           <CardContent className="p-5">
-            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-[#1F2937]">
-              <Globe className="h-4 w-4 text-[#0F9D58]" />
+            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-[#2B2B2B]">
+              <Globe className="h-4 w-4 text-[#8B1E3F]" />
               Language / భాష / भाषा
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -136,8 +177,8 @@ export default function ProfilePage() {
                   onClick={() => setLanguage(lang)}
                   className={`rounded-xl border py-2 text-xs font-semibold cursor-pointer ${
                     language === lang
-                      ? "border-[#0F9D58] bg-[#E8F7EF] text-[#0B8047]"
-                      : "border-gray-200 bg-white text-[#6B7280]"
+                      ? "border-[#8B1E3F] bg-[#FFE6EE] text-[#8B1E3F]"
+                      : "border-[#F48FB1]/40 bg-white text-[#5C5558]"
                   }`}
                 >
                   {LANGUAGE_LABELS[lang]}
@@ -162,23 +203,23 @@ export default function ProfilePage() {
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0F9D58] text-xl font-bold text-white shadow-sm">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#8B1E3F] text-xl font-bold text-white shadow-sm">
               {(profile?.full_name || user?.email || "E")[0].toUpperCase()}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-[#1F2937]">
-                  {profile?.full_name || "EarnIt Neighbor"}
+                <h1 className="text-lg font-bold text-[#2B2B2B]">
+                  {profile?.full_name || "Rent tree Neighbor"}
                 </h1>
                 {profile?.is_verified && (
                   <Badge variant="default">
-                    <BadgeCheck className="h-3.5 w-3.5 text-[#0F9D58]" />
+                    <BadgeCheck className="h-3.5 w-3.5 text-[#8B1E3F]" />
                     Verified
                   </Badge>
                 )}
               </div>
-              <p className="flex items-center gap-1 text-xs text-[#6B7280]">
-                <MapPin className="h-3.5 w-3.5 text-[#0F9D58]" />
+              <p className="flex items-center gap-1 text-xs text-[#5C5558]">
+                <MapPin className="h-3.5 w-3.5 text-[#8B1E3F]" />
                 {profile?.area || "Koratla, Telangana"}
               </p>
             </div>
@@ -199,12 +240,72 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
+      {/* Ecosystem Quick Links (Mobile & Desktop) */}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <Link href="/requests">
+          <Card className="h-full transition-colors hover:border-[#8B1E3F]">
+            <CardContent className="flex items-center gap-3 p-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFE6EE] text-[#8B1E3F]">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-xs font-bold text-[#2B2B2B]">
+                  Reverse Availability
+                </p>
+                <p className="text-[11px] text-[#5C5558]">
+                  Find unlisted items nearby
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link href="/delivery">
+          <Card className="h-full transition-colors hover:border-[#8B1E3F]">
+            <CardContent className="flex items-center gap-3 p-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFE6EE] text-[#8B1E3F]">
+                <Truck className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-xs font-bold text-[#2B2B2B]">
+                  Ikshana Go Partner
+                </p>
+                <p className="text-[11px] text-[#5C5558]">
+                  Agent hub &amp; registration
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link href="/admin/delivery">
+          <Card className="h-full transition-colors hover:border-[#8B1E3F]">
+            <CardContent className="flex items-center gap-3 p-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-[#2B2B2B]">
+                <ShieldCheck className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-xs font-bold text-[#2B2B2B]">
+                  Delivery Admin
+                </p>
+                <p className="text-[11px] text-[#5C5558]">
+                  Approvals, fees &amp; disputes
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+      </div>
+
+      {/* Sleeping Inventory Detection */}
+      <SleepingInventoryCard />
+
       {/* Language Switcher (English / Telugu / Hindi) */}
       <Card>
         <CardContent className="p-5">
           <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#1F2937]">
-              <Globe className="h-4 w-4 text-[#0F9D58]" />
+            <div className="flex items-center gap-2 text-sm font-bold text-[#2B2B2B]">
+              <Globe className="h-4 w-4 text-[#8B1E3F]" />
               App Language (Navigation &amp; Home)
             </div>
           </div>
@@ -219,8 +320,8 @@ export default function ProfilePage() {
                 }}
                 className={`rounded-2xl border py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
                   language === lang
-                    ? "border-[#0F9D58] bg-[#E8F7EF] text-[#0B8047]"
-                    : "border-gray-200 bg-white text-[#6B7280] hover:bg-gray-50"
+                    ? "border-[#8B1E3F] bg-[#FFE6EE] text-[#8B1E3F]"
+                    : "border-[#F48FB1]/40 bg-white text-[#5C5558] hover:bg-gray-50"
                 }`}
               >
                 {LANGUAGE_LABELS[lang]}
@@ -233,7 +334,7 @@ export default function ProfilePage() {
       {/* Edit Profile Details */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="mb-3 text-sm font-bold text-[#1F2937]">
+          <h2 className="mb-3 text-sm font-bold text-[#2B2B2B]">
             Profile Details
           </h2>
           <form onSubmit={handleSaveProfile} className="space-y-3">
@@ -241,7 +342,7 @@ export default function ProfilePage() {
               <div>
                 <label
                   htmlFor="profile-name"
-                  className="mb-1 block text-xs font-semibold text-[#6B7280]"
+                  className="mb-1 block text-xs font-semibold text-[#5C5558]"
                 >
                   Full Name
                 </label>
@@ -254,7 +355,7 @@ export default function ProfilePage() {
               <div>
                 <label
                   htmlFor="profile-phone"
-                  className="mb-1 block text-xs font-semibold text-[#6B7280]"
+                  className="mb-1 block text-xs font-semibold text-[#5C5558]"
                 >
                   Phone
                 </label>
@@ -270,7 +371,7 @@ export default function ProfilePage() {
             <div>
               <label
                 htmlFor="profile-area"
-                className="mb-1 block text-xs font-semibold text-[#6B7280]"
+                className="mb-1 block text-xs font-semibold text-[#5C5558]"
               >
                 Area in Koratla
               </label>
@@ -278,7 +379,7 @@ export default function ProfilePage() {
                 id="profile-area"
                 value={area}
                 onChange={(e) => setAreaDraft(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-gray-200 bg-white px-4 text-sm text-[#1F2937] focus:outline-none focus:ring-2 focus:ring-[#0F9D58]"
+                className="h-11 w-full rounded-2xl border border-[#F48FB1]/40 bg-white px-4 text-sm text-[#2B2B2B] focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]"
               >
                 {KORATLA_AREAS.map((a) => (
                   <option key={a} value={a}>
@@ -299,7 +400,7 @@ export default function ProfilePage() {
       {/* My Listings */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-[#1F2937]">
+          <h2 className="text-base font-bold text-[#2B2B2B]">
             My Listings ({myListings.length})
           </h2>
           <Link href="/add">
@@ -334,10 +435,10 @@ export default function ProfilePage() {
                       className="h-14 w-14 shrink-0 rounded-xl object-cover"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[#1F2937]">
+                      <p className="truncate text-sm font-bold text-[#2B2B2B]">
                         {item.title}
                       </p>
-                      <p className="text-xs font-semibold text-[#0F9D58]">
+                      <p className="text-xs font-semibold text-[#8B1E3F]">
                         {formatRs(item.price_per_day)}/day
                         {item.price_with_owner
                           ? ` · +Owner ${formatRs(item.price_with_owner)}`

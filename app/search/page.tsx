@@ -1,10 +1,5 @@
-import type { Metadata } from "next";
-import { ExploreFeed } from "@/components/ExploreFeed";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Search Nearby",
-};
-
-export default function SearchPage() {
-  return <ExploreFeed mode="search" />;
+export default function SearchRedirectPage() {
+  redirect("/");
 }

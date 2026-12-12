@@ -63,7 +63,7 @@ export function OnboardingModal() {
       return;
     }
     await refreshProfile();
-    showToast("Welcome to EarnIt!", "success");
+    showToast("Welcome to Rent tree!", "success");
   };
 
   return (
@@ -73,16 +73,16 @@ export function OnboardingModal() {
       aria-labelledby="onboarding-title"
       className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     >
-      <div className="w-full max-w-md rounded-t-3xl bg-[#FAFAF7] p-6 shadow-2xl sm:rounded-3xl animate-fade-up">
+      <div className="w-full max-w-md rounded-t-3xl bg-[#FFF8FA] p-6 shadow-2xl sm:rounded-3xl animate-fade-up">
         <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0F9D58] text-white">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#8B1E3F] text-white">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <div>
-            <h2 id="onboarding-title" className="text-lg font-bold text-[#1F2937]">
+            <h2 id="onboarding-title" className="text-lg font-bold text-[#2B2B2B]">
               Complete your neighbor profile
             </h2>
-            <p className="text-xs text-[#6B7280]">
+            <p className="text-xs text-[#5C5558]">
               So locals in Koratla know who they&apos;re booking with
             </p>
           </div>
@@ -92,7 +92,7 @@ export function OnboardingModal() {
           <div>
             <label
               htmlFor="onboard-name"
-              className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
+              className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]"
             >
               Your full name *
             </label>
@@ -108,7 +108,7 @@ export function OnboardingModal() {
           <div>
             <label
               htmlFor="onboard-phone"
-              className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
+              className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]"
             >
               Phone number (optional)
             </label>
@@ -124,17 +124,17 @@ export function OnboardingModal() {
           <div>
             <label
               htmlFor="onboard-area"
-              className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
+              className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]"
             >
               Neighborhood / Area *
             </label>
             <div className="relative">
-              <MapPin className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#0F9D58]" />
+              <MapPin className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#8B1E3F]" />
               <select
                 id="onboard-area"
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-gray-200 bg-white pl-10 pr-4 text-sm text-[#1F2937] focus:outline-none focus:ring-2 focus:ring-[#0F9D58]"
+                className="h-11 w-full rounded-2xl border border-[#F48FB1]/45 bg-white pl-10 pr-4 text-sm text-[#2B2B2B] focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]"
               >
                 {KORATLA_AREAS.map((a) => (
                   <option key={a} value={a}>
@@ -145,13 +145,13 @@ export function OnboardingModal() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-3.5">
+          <div className="rounded-2xl border border-[#F48FB1]/35 bg-white p-3.5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold text-[#1F2937]">
+                <p className="text-xs font-semibold text-[#2B2B2B]">
                   Nearby discovery location
                 </p>
-                <p className="text-[11px] text-[#6B7280]">
+                <p className="text-[11px] text-[#5C5558]">
                   {gpsEnabled
                     ? `GPS locked (${coords.lat.toFixed(3)}, ${coords.lng.toFixed(3)})`
                     : "Defaults to Koratla (18.816, 78.716)"}

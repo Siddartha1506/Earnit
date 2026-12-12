@@ -1,4 +1,8 @@
 import { KORATLA_COORDS } from "@/lib/constants";
+import {
+  DEMO_CATEGORIES,
+  getAllDemoListings,
+} from "@/lib/demo-data";
 import { haversineKm } from "@/lib/format";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
@@ -21,15 +25,39 @@ export interface FetchListingsParams {
 
 export async function fetchCategories(): Promise<Category[]> {
   const supabase = getSupabaseBrowserClient();
-  if (!supabase) return [];
+  if (!supabase) return DEMO_CATEGORIES;
 
   const { data, error } = await supabase
     .from("categories")
     .select("*")
     .order("id", { ascending: true });
 
-  if (error || !data) return [];
+  if (error || !data || data.length === 0) return DEMO_CATEGORIES;
   return data as Category[];
+}
+
+function filterDemoListings({
+  lat,
+  lng,
+  radiusKm,
+  search = "",
+  typeFilter = "all",
+  categoryId = null,
+}: FetchListingsParams): EnrichedListing[] {
+  const cleanSearch = search.trim().toLowerCase();
+  return getAllDemoListings(lat || KORATLA_COORDS.lat, lng || KORATLA_COORDS.lng)
+    .filter((item) => item.is_active)
+    .filter((item) => (item.distance_km ?? 0) <= radiusKm)
+    .filter((item) => typeFilter === "all" || item.type === typeFilter)
+    .filter((item) => categoryId === null || item.category_id === categoryId)
+    .filter((item) => {
+      if (!cleanSearch) return true;
+      const hay = `${item.title} ${item.description || ""} ${
+        item.area || ""
+      } ${item.category?.name || ""}`.toLowerCase();
+      return hay.includes(cleanSearch);
+    })
+    .sort((a, b) => (a.distance_km ?? 99) - (b.distance_km ?? 99));
 }
 
 export async function fetchNearbyListings({
@@ -41,11 +69,20 @@ export async function fetchNearbyListings({
   categoryId = null,
 }: FetchListingsParams): Promise<EnrichedListing[]> {
   const supabase = getSupabaseBrowserClient();
-  if (!supabase) return [];
-
   const userLat = lat || KORATLA_COORDS.lat;
   const userLng = lng || KORATLA_COORDS.lng;
   const cleanSearch = search.trim();
+
+  if (!supabase) {
+    return filterDemoListings({
+      lat: userLat,
+      lng: userLng,
+      radiusKm,
+      search,
+      typeFilter,
+      categoryId,
+    });
+  }
 
   // 1. Query Supabase nearby_listings RPC
   const { data: rpcData, error: rpcError } = await supabase.rpc(
@@ -73,11 +110,22 @@ export async function fetchNearbyListings({
       distance_km: Number(row.distance_km),
     }));
   } else {
-    // Fallback query if RPC signature differs or search param needs client filtering
-    const { data: fallbackData } = await supabase
+    // Fallback query if RPC doesn't exist yet
+    const { data: fallbackData, error: tableError } = await supabase
       .from("listings")
       .select("*")
       .eq("is_active", true);
+
+    if (tableError) {
+      return filterDemoListings({
+        lat: userLat,
+        lng: userLng,
+        radiusKm,
+        search,
+        typeFilter,
+        categoryId,
+      });
+    }
 
     baseRows = ((fallbackData as Listing[]) || [])
       .map((item) => ({
@@ -90,7 +138,24 @@ export async function fetchNearbyListings({
       .filter((item) => (item.distance_km ?? 0) <= radiusKm);
   }
 
-  if (baseRows.length === 0) return [];
+  // If Supabase has 0 rows yet (fresh project before seeding), show rich Koratla demo items
+  // unless user searched specifically and DB already has listings
+  if (baseRows.length === 0) {
+    const { count } = await supabase
+      .from("listings")
+      .select("id", { count: "exact", head: true });
+    if (!count || count === 0) {
+      return filterDemoListings({
+        lat: userLat,
+        lng: userLng,
+        radiusKm,
+        search,
+        typeFilter,
+        categoryId,
+      });
+    }
+    return [];
+  }
 
   const ids = baseRows.map((r) => r.id);
 

@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
         messages: [
           {
             role: "user",
-            content: `You help users search a local rental & skill marketplace called EarnIt.
+            content: `You help users search a local rental & skill marketplace called Rent tree.
 Available categories: ${categoryNames.join(", ")}.
 User request: "${query}"
 Return ONLY valid JSON with:

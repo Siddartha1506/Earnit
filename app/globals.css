@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --background: #FAFAF7;
-  --foreground: #1F2937;
-  --primary: #0F9D58;
-  --primary-dark: #0B8047;
-  --primary-soft: #E8F7EF;
-  --accent: #FFB300;
-  --accent-soft: #FFF7E0;
-  --muted: #6B7280;
-  --border: #E5E7EB;
+  --background: #FFF8FA;
+  --foreground: #2B2B2B;
+  --primary: #8B1E3F;
+  --primary-dark: #6E1631;
+  --primary-soft: #FFE6EE;
+  --accent: #F48FB1;
+  --accent-soft: #FFF0F5;
+  --muted: #5C5558;
+  --border: #F5D5E0;
   --card: #FFFFFF;
   --error: #DC2626;
 }
@@ -26,15 +26,15 @@
 
 html,
 body {
-  background-color: #FAFAF7;
-  color: #1F2937;
+  background-color: #FFF8FA;
+  color: #2B2B2B;
   font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
 /* Tactile press feedback for mobile cards and buttons */
 .pressable {
-  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms ease;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms ease, background-color 140ms ease;
 }
 .pressable:active {
   transform: scale(0.975);

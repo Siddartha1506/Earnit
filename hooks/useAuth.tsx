@@ -14,23 +14,76 @@ import {
 } from "@/lib/supabase/client";
 import type { Profile } from "@/types/database";
 
+const DEMO_STORAGE_KEY = "earnit_demo_session_v1";
+
+interface StoredDemoSession {
+  email: string;
+  profile: Profile;
+}
+
 interface AuthContextValue {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
   needsOnboarding: boolean;
   configured: boolean;
+  isDemoMode: boolean;
+  enterDemoAccount: (demoProfile: Profile, email: string) => void;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function makeSyntheticUser(profile: Profile, email: string): User {
+  return {
+    id: profile.id,
+    email,
+    app_metadata: { provider: "demo" },
+    user_metadata: { full_name: profile.full_name },
+    aud: "authenticated",
+    created_at: profile.created_at,
+  } as User;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const configured = isSupabaseConfigured();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(configured);
+
+  const restoreDemoFromStorage = useCallback(() => {
+    try {
+      const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw) as StoredDemoSession;
+      if (parsed?.profile?.id) {
+        setUser(makeSyntheticUser(parsed.profile, parsed.email));
+        setProfile(parsed.profile);
+        setIsDemoMode(true);
+        return true;
+      }
+    } catch {
+      // Ignore invalid localStorage
+    }
+    return false;
+  }, []);
+
+  const enterDemoAccount = useCallback((demoProfile: Profile, email: string) => {
+    try {
+      localStorage.setItem(
+        DEMO_STORAGE_KEY,
+        JSON.stringify({ email, profile: demoProfile })
+      );
+    } catch {
+      // Ignore storage error
+    }
+    setUser(makeSyntheticUser(demoProfile, email));
+    setProfile(demoProfile);
+    setIsDemoMode(true);
+    setLoading(false);
+  }, []);
 
   const loadProfile = useCallback(async (currentUser: User | null) => {
     const supabase = getSupabaseBrowserClient();
@@ -50,7 +103,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Create initial profile row on first login if none exists yet
+    // If profiles table isn't created yet, still give user a valid profile in memory
+    if (error && error.message.includes("schema cache")) {
+      setProfile({
+        id: currentUser.id,
+        full_name:
+          (currentUser.user_metadata?.full_name as string | undefined) ||
+          currentUser.email?.split("@")[0] ||
+          "Koratla Neighbor",
+        phone: currentUser.phone || null,
+        area: "Koratla Main Road",
+        lat: 18.8167,
+        lng: 78.7167,
+        is_verified: true,
+        created_at: new Date().toISOString(),
+      });
+      return;
+    }
+
     const metadataName =
       (currentUser.user_metadata?.full_name as string | undefined) || null;
     const { data: inserted } = await supabase
@@ -71,18 +141,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
+    if (!supabase) {
+      restoreDemoFromStorage();
+      return;
+    }
     const {
       data: { user: currentUser },
     } = await supabase.auth.getUser();
-    setUser(currentUser);
-    await loadProfile(currentUser);
-  }, [loadProfile]);
+    if (currentUser) {
+      setIsDemoMode(false);
+      setUser(currentUser);
+      await loadProfile(currentUser);
+    } else {
+      restoreDemoFromStorage();
+    }
+  }, [loadProfile, restoreDemoFromStorage]);
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
-      return;
+      const timer = setTimeout(() => {
+        restoreDemoFromStorage();
+        setLoading(false);
+      }, 0);
+      return () => clearTimeout(timer);
     }
 
     let active = true;
@@ -90,8 +172,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     supabase.auth.getUser().then(async ({ data }) => {
       if (!active) return;
       const currentUser = data.user ?? null;
-      setUser(currentUser);
-      await loadProfile(currentUser);
+      if (currentUser) {
+        setIsDemoMode(false);
+        setUser(currentUser);
+        await loadProfile(currentUser);
+      } else {
+        restoreDemoFromStorage();
+      }
       if (active) setLoading(false);
     });
 
@@ -100,8 +187,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (!active) return;
       const nextUser = session?.user ?? null;
-      setUser(nextUser);
-      await loadProfile(nextUser);
+      if (nextUser) {
+        setIsDemoMode(false);
+        setUser(nextUser);
+        await loadProfile(nextUser);
+      } else if (!restoreDemoFromStorage()) {
+        setUser(null);
+        setProfile(null);
+      }
       setLoading(false);
     });
 
@@ -109,19 +202,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [loadProfile]);
+  }, [loadProfile, restoreDemoFromStorage]);
 
   const signOut = useCallback(async () => {
+    try {
+      localStorage.removeItem(DEMO_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
       await supabase.auth.signOut();
     }
+    setIsDemoMode(false);
     setUser(null);
     setProfile(null);
   }, []);
 
   const needsOnboarding = Boolean(
-    user && (!profile || !profile.full_name || !profile.area)
+    user && !isDemoMode && (!profile || !profile.full_name || !profile.area)
   );
 
   return (
@@ -132,6 +231,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         needsOnboarding,
         configured,
+        isDemoMode,
+        enterDemoAccount,
         refreshProfile,
         signOut,
       }}

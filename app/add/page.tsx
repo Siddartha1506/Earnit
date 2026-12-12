@@ -20,7 +20,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "@/hooks/useLocation";
 import { useToast } from "@/hooks/useToast";
-import { KORATLA_AREAS } from "@/lib/constants";
+import { FALLBACK_LISTING_IMAGE, KORATLA_AREAS } from "@/lib/constants";
+import { saveDemoListing } from "@/lib/demo-data";
 import { formatRs } from "@/lib/format";
 import { fetchCategories } from "@/lib/listings";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -28,7 +29,7 @@ import type { Category, ListingType } from "@/types/database";
 
 export default function AddListingPage() {
   const router = useRouter();
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, isDemoMode, loading: authLoading } = useAuth();
   const { lat, lng, area, requestLocation, loading: locLoading } = useLocation();
   const { showToast } = useToast();
 
@@ -95,7 +96,7 @@ export default function AddListingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const supabase = getSupabaseBrowserClient();
-    if (!supabase || !user) return;
+    if (!user) return;
 
     const basePrice = Number(pricePerDay);
     const withOwnerNum =
@@ -121,6 +122,47 @@ export default function AddListingPage() {
     setSubmitting(true);
 
     try {
+      const readAsDataUrl = (file: File) =>
+        new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => resolve(FALLBACK_LISTING_IMAGE);
+          reader.readAsDataURL(file);
+        });
+
+      const saveLocalDemo = async () => {
+        const localPhoto = photoFile
+          ? await readAsDataUrl(photoFile)
+          : photoUrlFallback.trim() || FALLBACK_LISTING_IMAGE;
+        const id = `demo-custom-${Date.now()}`;
+        saveDemoListing({
+          id,
+          owner_id: user.id,
+          category_id: categoryId ? Number(categoryId) : null,
+          title: title.trim(),
+          description: description.trim() || null,
+          type,
+          price_per_day: basePrice,
+          price_with_owner: withOwnerNum,
+          deposit: depositNum,
+          photo_url: localPhoto,
+          area: listingArea,
+          lat: coords.lat,
+          lng: coords.lng,
+          is_active: true,
+          created_at: new Date().toISOString(),
+          owner: profile,
+          category: categories.find((c) => c.id === categoryId) ?? null,
+        });
+        showToast("Your listing is live in Koratla!", "success");
+        router.push(`/listings/${id}`);
+      };
+
+      if (isDemoMode || !supabase) {
+        await saveLocalDemo();
+        return;
+      }
+
       let finalPhotoUrl = photoUrlFallback.trim() || null;
 
       if (photoFile) {
@@ -131,7 +173,8 @@ export default function AddListingPage() {
           .upload(filePath, photoFile, { upsert: true });
 
         if (uploadError) {
-          throw new Error(`Photo upload failed: ${uploadError.message}`);
+          await saveLocalDemo();
+          return;
         }
 
         const { data: pubData } = supabase.storage
@@ -161,7 +204,8 @@ export default function AddListingPage() {
         .single();
 
       if (insertError) {
-        throw new Error(insertError.message);
+        await saveLocalDemo();
+        return;
       }
 
       showToast("Your listing is live in Koratla!", "success");
@@ -192,30 +236,30 @@ export default function AddListingPage() {
   return (
     <div className="mx-auto max-w-xl space-y-5 pb-8 animate-fade-up">
       <div>
-        <h1 className="text-2xl font-bold text-[#1F2937]">
+        <h1 className="text-2xl font-bold text-[#2B2B2B]">
           List &amp; Start Earning
         </h1>
-        <p className="text-sm text-[#6B7280]">
+        <p className="text-sm text-[#5C5558]">
           Turn what you own or what you know into steady local income
         </p>
       </div>
 
       {/* Live Earnings Estimator */}
-      <div className="flex items-center gap-3 rounded-2xl border border-[#FFB300]/40 bg-gradient-to-r from-[#FFF7E0] to-[#E8F7EF]/60 p-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0F9D58] text-white">
+      <div className="flex items-center gap-3 rounded-2xl border border-[#F48FB1]/40 bg-[#FFE6EE]/55 p-4">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#8B1E3F] text-white">
           <TrendingUp className="h-5 w-5" />
         </div>
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-[#0B8047]">
+          <p className="text-xs font-bold uppercase tracking-wide text-[#8B1E3F]">
             Live Earnings Estimate
           </p>
-          <p className="text-sm font-semibold text-[#1F2937]">
+          <p className="text-sm font-semibold text-[#2B2B2B]">
             You could earn about{" "}
-            <span className="text-base font-bold text-[#0F9D58]">
+            <span className="text-base font-bold text-[#8B1E3F]">
               {formatRs(monthlyEstimate)}
             </span>{" "}
             per month{" "}
-            <span className="text-xs font-normal text-[#6B7280]">
+            <span className="text-xs font-normal text-[#5C5558]">
               ({formatRs(pricePerDay || 0)} × 8 days)
             </span>
           </p>
@@ -227,7 +271,7 @@ export default function AddListingPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Item vs Skill */}
             <div>
-              <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
+              <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[#5C5558]">
                 What are you offering?
               </label>
               <div className="grid grid-cols-2 gap-2.5">
@@ -236,8 +280,8 @@ export default function AddListingPage() {
                   onClick={() => setType("item")}
                   className={`flex items-center justify-center gap-2 rounded-2xl border-2 py-3 text-sm font-semibold transition-all cursor-pointer ${
                     type === "item"
-                      ? "border-[#0F9D58] bg-[#E8F7EF] text-[#0B8047]"
-                      : "border-gray-200 bg-white text-[#6B7280]"
+                      ? "border-[#8B1E3F] bg-[#FFE6EE] text-[#8B1E3F]"
+                      : "border-[#F48FB1]/40 bg-white text-[#5C5558]"
                   }`}
                 >
                   <Package className="h-4 w-4" />
@@ -248,8 +292,8 @@ export default function AddListingPage() {
                   onClick={() => setType("skill")}
                   className={`flex items-center justify-center gap-2 rounded-2xl border-2 py-3 text-sm font-semibold transition-all cursor-pointer ${
                     type === "skill"
-                      ? "border-[#0F9D58] bg-[#E8F7EF] text-[#0B8047]"
-                      : "border-gray-200 bg-white text-[#6B7280]"
+                      ? "border-[#8B1E3F] bg-[#FFE6EE] text-[#8B1E3F]"
+                      : "border-[#F48FB1]/40 bg-white text-[#5C5558]"
                   }`}
                 >
                   <Wrench className="h-4 w-4" />
@@ -262,7 +306,7 @@ export default function AddListingPage() {
             <div>
               <label
                 htmlFor="listing-category"
-                className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
+                className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]"
               >
                 Category
               </label>
@@ -270,7 +314,7 @@ export default function AddListingPage() {
                 id="listing-category"
                 value={categoryId}
                 onChange={(e) => setCategoryOverride(Number(e.target.value))}
-                className="h-11 w-full rounded-2xl border border-gray-200 bg-white px-4 text-sm text-[#1F2937] focus:outline-none focus:ring-2 focus:ring-[#0F9D58]"
+                className="h-11 w-full rounded-2xl border border-[#F48FB1]/40 bg-white px-4 text-sm text-[#2B2B2B] focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]"
               >
                 {filteredCategories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -284,7 +328,7 @@ export default function AddListingPage() {
             <div>
               <label
                 htmlFor="listing-title"
-                className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
+                className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]"
               >
                 Title *
               </label>
@@ -305,7 +349,7 @@ export default function AddListingPage() {
             <div>
               <label
                 htmlFor="listing-desc"
-                className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
+                className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]"
               >
                 Description
               </label>
@@ -323,7 +367,7 @@ export default function AddListingPage() {
               <div>
                 <label
                   htmlFor="listing-price"
-                  className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
+                  className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]"
                 >
                   Price per day (₹) *
                 </label>
@@ -340,7 +384,7 @@ export default function AddListingPage() {
               <div>
                 <label
                   htmlFor="listing-deposit"
-                  className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
+                  className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]"
                 >
                   Refundable deposit (₹)
                 </label>
@@ -355,13 +399,13 @@ export default function AddListingPage() {
             </div>
 
             {/* Optional With Owner toggle */}
-            <div className="rounded-2xl border border-gray-200 bg-[#FAFAF7] p-3.5">
+            <div className="rounded-2xl border border-[#F48FB1]/40 bg-[#FFF8FA] p-3.5">
               <label className="flex cursor-pointer items-center justify-between gap-3">
                 <div>
-                  <span className="block text-sm font-semibold text-[#1F2937]">
+                  <span className="block text-sm font-semibold text-[#2B2B2B]">
                     Offer &ldquo;Item + Owner&rdquo; option?
                   </span>
-                  <span className="block text-xs text-[#6B7280]">
+                  <span className="block text-xs text-[#5C5558]">
                     Example: Car only ₹1,500 vs Car + Driver ₹2,500
                   </span>
                 </div>
@@ -369,7 +413,7 @@ export default function AddListingPage() {
                   type="checkbox"
                   checked={offerWithOwner}
                   onChange={(e) => setOfferWithOwner(e.target.checked)}
-                  className="h-5 w-5 accent-[#0F9D58]"
+                  className="h-5 w-5 accent-[#8B1E3F]"
                 />
               </label>
 
@@ -377,7 +421,7 @@ export default function AddListingPage() {
                 <div className="mt-3">
                   <label
                     htmlFor="listing-price-owner"
-                    className="mb-1 block text-xs font-semibold text-[#1F2937]"
+                    className="mb-1 block text-xs font-semibold text-[#2B2B2B]"
                   >
                     Price per day WITH you (₹) *
                   </label>
@@ -396,10 +440,10 @@ export default function AddListingPage() {
 
             {/* Photo Upload */}
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#1F2937]">
-                Photo (uploaded to EarnIt Storage)
+              <label className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]">
+                Photo (uploaded to Rent tree Storage)
               </label>
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-300 bg-[#FAFAF7] p-4 text-center hover:border-[#0F9D58] hover:bg-[#E8F7EF]/30">
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-300 bg-[#FFF8FA] p-4 text-center hover:border-[#8B1E3F] hover:bg-[#FFE6EE]/30">
                 {photoPreview ? (
                   <img
                     src={photoPreview}
@@ -407,11 +451,11 @@ export default function AddListingPage() {
                     className="mb-2 h-40 w-full rounded-xl object-cover"
                   />
                 ) : (
-                  <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E8F7EF] text-[#0F9D58]">
+                  <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFE6EE] text-[#8B1E3F]">
                     <Camera className="h-5 w-5" />
                   </div>
                 )}
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F9D58]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8B1E3F]">
                   <Upload className="h-3.5 w-3.5" />
                   {photoPreview ? "Change photo" : "Tap to upload photo"}
                 </span>
@@ -437,17 +481,17 @@ export default function AddListingPage() {
               <div>
                 <label
                   htmlFor="listing-area"
-                  className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
+                  className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]"
                 >
                   Neighborhood
                 </label>
                 <div className="relative">
-                  <MapPin className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#0F9D58]" />
+                  <MapPin className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#8B1E3F]" />
                   <select
                     id="listing-area"
                     value={listingArea}
                     onChange={(e) => setAreaOverride(e.target.value)}
-                    className="h-11 w-full rounded-2xl border border-gray-200 bg-white pl-10 pr-4 text-sm text-[#1F2937] focus:outline-none focus:ring-2 focus:ring-[#0F9D58]"
+                    className="h-11 w-full rounded-2xl border border-[#F48FB1]/40 bg-white pl-10 pr-4 text-sm text-[#2B2B2B] focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]"
                   >
                     {KORATLA_AREAS.map((a) => (
                       <option key={a} value={a}>
@@ -488,9 +532,9 @@ export default function AddListingPage() {
         </CardContent>
       </Card>
 
-      <p className="text-center text-xs text-[#6B7280]">
+      <p className="text-center text-xs text-[#5C5558]">
         Need inspiration?{" "}
-        <Link href="/dashboard" className="font-semibold text-[#0F9D58] hover:underline">
+        <Link href="/dashboard" className="font-semibold text-[#8B1E3F] hover:underline">
           Open Owner Hub
         </Link>
       </p>

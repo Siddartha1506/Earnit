@@ -13,10 +13,12 @@ import {
 import { EarningsEstimator } from "@/components/EarningsEstimator";
 import { EmptyState } from "@/components/EmptyState";
 import { SkeletonBookings } from "@/components/SkeletonCard";
+import { SleepingInventoryCard } from "@/components/SleepingInventoryCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
+import { getAllDemoListings, getDemoBookings } from "@/lib/demo-data";
 import { formatRs } from "@/lib/format";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { Booking, BookingItem, Listing } from "@/types/database";
@@ -27,7 +29,7 @@ interface DashboardUpcoming extends BookingItem {
 }
 
 export default function OwnerDashboardPage() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, isDemoMode, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [totalEarned, setTotalEarned] = useState(0);
   const [activeListingsCount, setActiveListingsCount] = useState(0);
@@ -36,17 +38,52 @@ export default function OwnerDashboardPage() {
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase || !user) {
+    if (!user) {
       const t = setTimeout(() => setLoading(false), 0);
       return () => clearTimeout(t);
     }
 
     async function loadDashboard() {
-      if (!supabase || !user) return;
+      if (!user) return;
       await Promise.resolve();
       setLoading(true);
 
-      const [{ data: myListings }, { data: myItems }, { data: myReviews }] =
+      const loadDemoDashboard = () => {
+        const myDemoListings = getAllDemoListings(18.8167, 78.7167).filter(
+          (l) => l.owner_id === user.id
+        );
+        const demoBookings = getDemoBookings();
+        const myOwnerItems: DashboardUpcoming[] = [];
+        for (const b of demoBookings) {
+          for (const item of b.booking_items) {
+            if (item.owner_id === user.id) {
+              myOwnerItems.push({ ...item, booking: b });
+            }
+          }
+        }
+        setActiveListingsCount(myDemoListings.filter((l) => l.is_active).length);
+        setTotalEarned(
+          myOwnerItems
+            .filter((i) =>
+              ["accepted", "handed_over", "returned"].includes(i.status)
+            )
+            .reduce((s, i) => s + Number(i.price || 0), 0)
+        );
+        setAvgRating(4.9);
+        setUpcoming(
+          myOwnerItems.filter((i) =>
+            ["pending", "accepted", "handed_over"].includes(i.status)
+          )
+        );
+        setLoading(false);
+      };
+
+      if (isDemoMode || !supabase) {
+        loadDemoDashboard();
+        return;
+      }
+
+      const [{ data: myListings, error: lErr }, { data: myItems }, { data: myReviews }] =
         await Promise.all([
           supabase.from("listings").select("*").eq("owner_id", user.id),
           supabase.from("booking_items").select("*").eq("owner_id", user.id),
@@ -55,6 +92,11 @@ export default function OwnerDashboardPage() {
             .select("rating")
             .eq("reviewee_id", user.id),
         ]);
+
+      if (lErr) {
+        loadDemoDashboard();
+        return;
+      }
 
       const listings = (myListings as Listing[]) || [];
       const items = (myItems as BookingItem[]) || [];
@@ -103,7 +145,7 @@ export default function OwnerDashboardPage() {
     }
 
     loadDashboard();
-  }, [user]);
+  }, [isDemoMode, user]);
 
   if (!authLoading && !user) {
     return (
@@ -122,8 +164,8 @@ export default function OwnerDashboardPage() {
     <div className="mx-auto max-w-3xl space-y-5 pb-8 animate-fade-up">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#1F2937]">Owner Hub</h1>
-          <p className="text-xs text-[#6B7280]">
+          <h1 className="text-2xl font-bold text-[#2B2B2B]">Owner Hub</h1>
+          <p className="text-xs text-[#5C5558]">
             Welcome back, {profile?.full_name || "Neighbor"} ·{" "}
             {profile?.area || "Koratla"}
           </p>
@@ -142,13 +184,13 @@ export default function OwnerDashboardPage() {
         <>
           {/* KPI Cards */}
           <div className="grid grid-cols-3 gap-3">
-            <Card className="border-[#0F9D58]/20 bg-[#E8F7EF]/45">
+            <Card className="border-[#8B1E3F]/20 bg-[#FFE6EE]/45">
               <CardContent className="p-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B8047]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#8B1E3F]">
                   <IndianRupee className="h-3.5 w-3.5" />
                   Total Earned
                 </div>
-                <p className="mt-1.5 text-xl font-bold text-[#1F2937] sm:text-2xl">
+                <p className="mt-1.5 text-xl font-bold text-[#2B2B2B] sm:text-2xl">
                   {formatRs(totalEarned)}
                 </p>
               </CardContent>
@@ -156,11 +198,11 @@ export default function OwnerDashboardPage() {
 
             <Card>
               <CardContent className="p-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#6B7280]">
-                  <PackageCheck className="h-3.5 w-3.5 text-[#0F9D58]" />
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5C5558]">
+                  <PackageCheck className="h-3.5 w-3.5 text-[#8B1E3F]" />
                   Active Listings
                 </div>
-                <p className="mt-1.5 text-xl font-bold text-[#1F2937] sm:text-2xl">
+                <p className="mt-1.5 text-xl font-bold text-[#2B2B2B] sm:text-2xl">
                   {activeListingsCount}
                 </p>
               </CardContent>
@@ -168,16 +210,19 @@ export default function OwnerDashboardPage() {
 
             <Card>
               <CardContent className="p-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#6B7280]">
-                  <Star className="h-3.5 w-3.5 text-[#FFB300]" />
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5C5558]">
+                  <Star className="h-3.5 w-3.5 text-[#F48FB1]" />
                   Owner Rating
                 </div>
-                <p className="mt-1.5 text-xl font-bold text-[#1F2937] sm:text-2xl">
+                <p className="mt-1.5 text-xl font-bold text-[#2B2B2B] sm:text-2xl">
                   {avgRating ? avgRating.toFixed(1) : "New"}
                 </p>
               </CardContent>
             </Card>
           </div>
+
+          {/* Sleeping Inventory Detection */}
+          <SleepingInventoryCard />
 
           {/* Interactive Earnings Estimator */}
           <EarningsEstimator interactive />
@@ -185,13 +230,13 @@ export default function OwnerDashboardPage() {
           {/* Upcoming Bookings */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 text-base font-bold text-[#1F2937]">
-                <CalendarClock className="h-4 w-4 text-[#0F9D58]" />
+              <h2 className="flex items-center gap-1.5 text-base font-bold text-[#2B2B2B]">
+                <CalendarClock className="h-4 w-4 text-[#8B1E3F]" />
                 Upcoming Bookings ({upcoming.length})
               </h2>
               <Link
                 href="/bookings"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F9D58] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B1E3F] hover:underline"
               >
                 Manage all
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -211,10 +256,10 @@ export default function OwnerDashboardPage() {
                   <Card key={item.id}>
                     <CardContent className="flex items-center justify-between gap-3 p-4">
                       <div>
-                        <p className="text-sm font-bold text-[#1F2937]">
+                        <p className="text-sm font-bold text-[#2B2B2B]">
                           {item.listing?.title || "Listing"}
                         </p>
-                        <p className="text-xs text-[#6B7280]">
+                        <p className="text-xs text-[#5C5558]">
                           {item.booking?.start_date} → {item.booking?.end_date} ·{" "}
                           {item.option === "item_with_owner"
                             ? "With Owner"
@@ -222,7 +267,7 @@ export default function OwnerDashboardPage() {
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-bold text-[#0F9D58]">
+                        <p className="text-sm font-bold text-[#8B1E3F]">
                           {formatRs(item.price)}
                         </p>
                         <Badge

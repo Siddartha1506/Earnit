@@ -52,20 +52,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 toast.variant === "error"
                   ? "#FECACA"
                   : toast.variant === "success"
-                  ? "#BBF7D0"
-                  : "#E5E7EB",
+                  ? "#F48FB1"
+                  : "#F5D5E0",
             }}
           >
             {toast.variant === "success" && (
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-[#0F9D58]" />
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-[#8B1E3F]" />
             )}
             {toast.variant === "error" && (
               <AlertCircle className="h-5 w-5 shrink-0 text-[#DC2626]" />
             )}
             {toast.variant === "info" && (
-              <Info className="h-5 w-5 shrink-0 text-[#FFB300]" />
+              <Info className="h-5 w-5 shrink-0 text-[#F48FB1]" />
             )}
-            <p className="flex-1 text-sm font-medium text-[#1F2937]">
+            <p className="flex-1 text-sm font-medium text-[#2B2B2B]">
               {toast.message}
             </p>
             <button

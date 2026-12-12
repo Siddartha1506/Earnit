@@ -20,11 +20,11 @@ export const RADIUS_OPTIONS = [2, 5, 10] as const;
 export const PLATFORM_FEE_RATE = 0.05;
 
 export const BRAND = {
-  primary: "#0F9D58",
-  accent: "#FFB300",
-  background: "#FAFAF7",
-  text: "#1F2937",
-  muted: "#6B7280",
+  primary: "#8B1E3F",
+  accent: "#F48FB1",
+  background: "#FFE6EE",
+  text: "#2B2B2B",
+  muted: "#5C5558",
   error: "#DC2626",
 };
 

@@ -1,5 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="18" fill="#0F9D58"/>
-  <path d="M20 20h18M20 28h16M25 20c5 0 8 3 8 8s-3 8-8 8h-5l14 13" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M43 24l6-6m0 0h-5m5 0v5" stroke="#FFB300" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="64" height="64" rx="16" fill="#8B1E3F"/>
+  <!-- Stylized R stem & upper bowl with house roof cutout -->
+  <path
+    d="M15 47V17c0-2.2 1.8-4 4-4h16.5c8 0 13.5 4.8 13.5 11.8 0 4.6-2.5 8.4-6.8 10.3L31 24.5a3 3 0 0 0-4 0L19 32v15h-4z"
+    fill="#FFFFFF"
+  />
+  <!-- 4-pane house window -->
+  <rect x="27" y="29" width="3.5" height="3.5" rx="0.6" fill="#F48FB1"/>
+  <rect x="32" y="29" width="3.5" height="3.5" rx="0.6" fill="#F48FB1"/>
+  <rect x="27" y="34" width="3.5" height="3.5" rx="0.6" fill="#F48FB1"/>
+  <rect x="32" y="34" width="3.5" height="3.5" rx="0.6" fill="#F48FB1"/>
+  <!-- Lower curved circular arrow leg in Soft Pink -->
+  <path
+    d="M34 39h9.5c3.6 0 6.5 2.7 6.5 6.3 0 3.7-2.9 6.7-6.8 6.7-4.5 0-8.4-2.5-11.2-6.2l-3.2 2.4V40h8.2l-2.3 2c1.9 2.3 4.6 3.7 7.9 3.7 1.7 0 2.9-1 2.9-2.4 0-1.3-1.1-2.3-2.7-2.3H34v-2z"
+    fill="#F48FB1"
+  />
 </svg>

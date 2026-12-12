@@ -17,15 +17,18 @@ const poppins = Poppins({
 
 export const metadata: Metadata = {
   title: {
-    default: "EarnIt — Turn What You Have Into What You Earn",
-    template: "%s | EarnIt",
+    default: "Rent tree — Rent it · Earn from it",
+    template: "%s | Rent tree",
   },
   description:
-    "Rent any item or book any local skill near you in Koratla. Protected by Trust Shield.",
+    "Rent items, book local skills, and discover verified properties & spaces near you on Rent tree.",
+  icons: {
+    icon: "/icon.svg",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F9D58",
+  themeColor: "#8B1E3F",
   width: "device-width",
   initialScale: 1,
 };
@@ -37,7 +40,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={poppins.variable}>
-      <body className="min-h-screen bg-[#FAFAF7] text-[#1F2937] antialiased">
+      <body className="min-h-screen bg-[#FFF8FA] text-[#2B2B2B] antialiased">
         <ToastProvider>
           <LanguageProvider>
             <LocationProvider>

@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
+import { addDemoReview } from "@/lib/demo-data";
 
 interface ReviewModalProps {
   open: boolean;
@@ -25,6 +27,7 @@ export function ReviewModal({
   onClose,
   onSubmitted,
 }: ReviewModalProps) {
+  const { profile, isDemoMode } = useAuth();
   const { showToast } = useToast();
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -37,6 +40,29 @@ export function ReviewModal({
     setSubmitting(true);
 
     try {
+      if (isDemoMode || bookingItemId.startsWith("demo-")) {
+        addDemoReview(
+          bookingItemId,
+          profile || {
+            id: "demo-user-suresh",
+            full_name: "Suresh Reddy",
+            phone: null,
+            area: "Gandhi Nagar, Koratla",
+            lat: 18.8154,
+            lng: 78.7142,
+            is_verified: true,
+            created_at: new Date().toISOString(),
+          },
+          revieweeId,
+          rating,
+          comment.trim()
+        );
+        showToast("Thanks for reviewing your neighbor!", "success");
+        onSubmitted();
+        onClose();
+        return;
+      }
+
       const res = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -76,11 +102,11 @@ export function ReviewModal({
           <div>
             <h2
               id="review-modal-title"
-              className="text-lg font-bold text-[#1F2937]"
+              className="text-lg font-bold text-[#2B2B2B]"
             >
               Rate your experience
             </h2>
-            <p className="text-xs text-[#6B7280]">
+            <p className="text-xs text-[#5C5558]">
               {listingTitle} · Owner: {ownerName}
             </p>
           </div>
@@ -96,7 +122,7 @@ export function ReviewModal({
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#5C5558]">
               Tap to rate (1 to 5 stars)
             </p>
             <div className="flex items-center gap-2">
@@ -111,8 +137,8 @@ export function ReviewModal({
                   <Star
                     className={`h-8 w-8 ${
                       star <= rating
-                        ? "fill-[#FFB300] text-[#FFB300]"
-                        : "text-gray-300"
+                        ? "fill-[#8B1E3F] text-[#8B1E3F]"
+                        : "text-[#F48FB1]/50"
                     }`}
                   />
                 </button>
@@ -123,7 +149,7 @@ export function ReviewModal({
           <div>
             <label
               htmlFor="review-comment"
-              className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
+              className="mb-1.5 block text-xs font-semibold text-[#2B2B2B]"
             >
               Share feedback for other neighbors
             </label>

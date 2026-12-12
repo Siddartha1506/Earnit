@@ -29,30 +29,30 @@ export function EarningsEstimator({
   const monthlyEarnings = Math.max(0, Number(dailyPrice || 0)) * daysPerMonth;
 
   return (
-    <div className="rounded-2xl border border-[#FFB300]/35 bg-gradient-to-br from-[#FFF7E0] via-white to-[#E8F7EF]/60 p-4 shadow-sm">
+    <div className="rounded-2xl border border-[#F48FB1]/45 bg-[#FFE6EE]/55 p-4 shadow-[0_4px_20px_-4px_rgba(139,30,63,0.08)]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F9D58] text-white shadow-xs">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B1E3F] text-white shadow-xs">
             <TrendingUp className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-[#0B8047]">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#8B1E3F]">
               Earnings Estimator
             </p>
-            <p className="text-sm font-semibold text-[#1F2937]">
+            <p className="text-sm font-semibold text-[#2B2B2B]">
               Your {selectedLabel} can earn about{" "}
-              <span className="text-[#0F9D58] font-bold">
+              <span className="text-[#8B1E3F] font-bold">
                 {formatRs(monthlyEarnings)}
               </span>{" "}
               per month.
             </p>
           </div>
         </div>
-        <Sparkles className="h-4 w-4 shrink-0 text-[#FFB300]" />
+        <Sparkles className="h-4 w-4 shrink-0 text-[#8B1E3F]" />
       </div>
 
       {interactive && (
-        <div className="mt-4 space-y-3 border-t border-amber-200/50 pt-3">
+        <div className="mt-4 space-y-3 border-t border-[#F48FB1]/35 pt-3">
           <div className="flex flex-wrap gap-1.5">
             {PRESETS.map((preset) => (
               <button
@@ -64,8 +64,8 @@ export function EarningsEstimator({
                 }}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                   selectedLabel === preset.label.toLowerCase()
-                    ? "bg-[#0F9D58] text-white"
-                    : "bg-white text-[#1F2937] border border-gray-200 hover:bg-gray-50"
+                    ? "bg-[#8B1E3F] text-white"
+                    : "bg-white text-[#2B2B2B] border border-[#F48FB1]/40 hover:bg-[#FFF8FA]"
                 }`}
               >
                 {preset.label} ({formatRs(preset.price)})
@@ -75,7 +75,7 @@ export function EarningsEstimator({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-[#6B7280]">
+              <label className="text-xs font-medium text-[#5C5558]">
                 Daily rate (₹)
               </label>
               <input
@@ -84,11 +84,11 @@ export function EarningsEstimator({
                 step={50}
                 value={dailyPrice}
                 onChange={(e) => setDailyPrice(Number(e.target.value) || 0)}
-                className="mt-1 h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-[#1F2937] focus:outline-none focus:ring-2 focus:ring-[#0F9D58]"
+                className="mt-1 h-10 w-full rounded-xl border border-[#F48FB1]/45 bg-white px-3 text-sm font-semibold text-[#2B2B2B] focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]"
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-[#6B7280]">
+              <label className="text-xs font-medium text-[#5C5558]">
                 Booked days/month: {daysPerMonth}
               </label>
               <input
@@ -97,7 +97,7 @@ export function EarningsEstimator({
                 max={20}
                 value={daysPerMonth}
                 onChange={(e) => setDaysPerMonth(Number(e.target.value))}
-                className="mt-3 w-full accent-[#0F9D58]"
+                className="mt-3 w-full accent-[#8B1E3F]"
               />
             </div>
           </div>

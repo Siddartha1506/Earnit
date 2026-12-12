@@ -13,6 +13,7 @@ import {
   List,
   Map as MapIcon,
   MapPin,
+  Mic,
   Navigation,
   Paintbrush,
   PartyPopper,
@@ -68,7 +69,7 @@ interface ExploreFeedProps {
 }
 
 export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
-  const { profile, configured } = useAuth();
+  const { profile } = useAuth();
   const { lat, lng, area, isGps, loading: locLoading, requestLocation, setManualArea } =
     useLocation();
   const { t } = useLanguage();
@@ -86,7 +87,7 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [listings, setListings] = useState<EnrichedListing[]>([]);
-  const [loading, setLoading] = useState(configured);
+  const [loading, setLoading] = useState(true);
 
   const [smartEnabled, setSmartEnabled] = useState(false);
   const [smartSummary, setSmartSummary] = useState<string | null>(null);
@@ -110,12 +111,10 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
   }, [search]);
 
   useEffect(() => {
-    if (!configured) return;
     fetchCategories().then(setCategories);
-  }, [configured]);
+  }, []);
 
   const loadListings = useCallback(async () => {
-    if (!configured) return;
     await Promise.resolve();
     setLoading(true);
     try {
@@ -134,7 +133,6 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
       setLoading(false);
     }
   }, [
-    configured,
     debouncedSearch,
     lat,
     lng,
@@ -145,12 +143,12 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
   ]);
 
   useEffect(() => {
-    if (smartSummary || !configured) return;
+    if (smartSummary) return;
     const t = setTimeout(() => {
       void loadListings();
     }, 0);
     return () => clearTimeout(t);
-  }, [configured, loadListings, smartSummary]);
+  }, [loadListings, smartSummary]);
 
   const visibleCategories = useMemo(() => {
     if (typeFilter === "all") return categories;
@@ -192,19 +190,19 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
         <div>
           {mode === "home" ? (
             <>
-              <h1 className="text-xl font-bold text-[#1F2937] sm:text-2xl">
-                {t.greetingPrefix}, {firstName} 👋
+              <h1 className="text-xl font-bold text-[#2B2B2B] sm:text-2xl">
+                {t.greetingPrefix}, <span className="text-[#8B1E3F]">{firstName}</span> 👋
               </h1>
-              <p className="text-xs font-medium text-[#6B7280] sm:text-sm">
+              <p className="text-xs font-medium text-[#5C5558] sm:text-sm">
                 {t.tagline}
               </p>
             </>
           ) : (
             <>
-              <h1 className="text-xl font-bold text-[#1F2937]">
-                Search Koratla & nearby
+              <h1 className="text-xl font-bold text-[#2B2B2B]">
+                Search <span className="text-[#8B1E3F]">Koratla</span> &amp; nearby
               </h1>
-              <p className="text-xs text-[#6B7280]">
+              <p className="text-xs text-[#5C5558]">
                 Any item or skill within {radiusKm} km
               </p>
             </>
@@ -215,27 +213,27 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
           <button
             type="button"
             onClick={() => setShowAreaPicker((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#0F9D58]/25 bg-white px-3.5 py-2 text-xs font-semibold text-[#1F2937] shadow-2xs hover:bg-[#E8F7EF]/40 cursor-pointer pressable"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#F48FB1]/45 bg-white px-3.5 py-2 text-xs font-semibold text-[#2B2B2B] shadow-2xs hover:bg-[#FFE6EE]/50 cursor-pointer pressable"
           >
-            <MapPin className="h-3.5 w-3.5 text-[#0F9D58]" />
+            <MapPin className="h-3.5 w-3.5 text-[#8B1E3F]" />
             <span>{area}</span>
             {isGps && (
-              <span className="rounded-full bg-[#E8F7EF] px-1.5 py-0.5 text-[10px] text-[#0B8047]">
+              <span className="rounded-full bg-[#FFE6EE] px-1.5 py-0.5 text-[10px] text-[#8B1E3F]">
                 GPS
               </span>
             )}
           </button>
 
           {showAreaPicker && (
-            <div className="absolute right-0 top-12 z-30 w-64 rounded-2xl border border-gray-200 bg-white p-3 shadow-xl">
+            <div className="absolute right-0 top-12 z-30 w-64 rounded-2xl border border-[#F48FB1]/40 bg-white p-3 shadow-xl">
               <div className="flex items-center justify-between pb-2">
-                <span className="text-xs font-bold text-[#1F2937]">
+                <span className="text-xs font-bold text-[#2B2B2B]">
                   Set your location
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowAreaPicker(false)}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-[#5C5558] hover:text-[#8B1E3F]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -263,10 +261,10 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
                       setManualArea(a);
                       setShowAreaPicker(false);
                     }}
-                    className={`w-full rounded-xl px-2.5 py-1.5 text-left text-xs font-medium hover:bg-gray-100 cursor-pointer ${
+                    className={`w-full rounded-xl px-2.5 py-1.5 text-left text-xs font-medium hover:bg-[#FFE6EE]/60 cursor-pointer ${
                       area === a
-                        ? "bg-[#E8F7EF] text-[#0B8047] font-semibold"
-                        : "text-[#1F2937]"
+                        ? "bg-[#FFE6EE] text-[#8B1E3F] font-semibold"
+                        : "text-[#2B2B2B]"
                     }`}
                   >
                     {a}
@@ -278,10 +276,10 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
         </div>
       </div>
 
-      {/* Search Bar */}
+      {/* Single Main Search Bar (connected to AI Voice Assistant) */}
       <div className="flex gap-2">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B1E3F]" />
           <input
             type="search"
             value={search}
@@ -292,8 +290,8 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
               }
             }}
             placeholder={t.searchPlaceholder}
-            aria-label="Search nearby items and skills"
-            className="h-12 w-full rounded-2xl border border-gray-200 bg-white pl-11 pr-10 text-sm text-[#1F2937] shadow-2xs placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#0F9D58]"
+            aria-label="Search nearby items, skills, and properties"
+            className="h-12 w-full rounded-2xl border border-[#F48FB1]/50 bg-white pl-11 pr-20 text-sm text-[#2B2B2B] shadow-2xs placeholder:text-[#5C5558]/80 focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]"
           />
           {search && (
             <button
@@ -303,11 +301,28 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
                 setSmartSummary(null);
               }}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-400 hover:bg-gray-100"
+              className="absolute right-11 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#5C5558] hover:bg-[#FFE6EE]"
             >
               <X className="h-4 w-4" />
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              window.dispatchEvent(
+                new CustomEvent("nearnest-open-voice", {
+                  detail: search.trim()
+                    ? { query: search.trim() }
+                    : { autoListen: true },
+                })
+              );
+            }}
+            title="Voice Search with AI Assistant"
+            aria-label="Voice Search with AI Assistant"
+            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFE6EE] text-[#8B1E3F] hover:bg-[#F48FB1]/40 cursor-pointer"
+          >
+            <Mic className="h-4 w-4" />
+          </button>
         </div>
 
         {smartEnabled && (
@@ -328,7 +343,7 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
       </div>
 
       {smartSummary && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#FFB300]/40 bg-[#FFF7E0] px-4 py-2.5 text-xs font-medium text-[#9A6700]">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#F48FB1]/50 bg-[#FFE6EE] px-4 py-2.5 text-xs font-medium text-[#8B1E3F]">
           <span className="flex items-center gap-1.5">
             <Sparkles className="h-4 w-4 shrink-0" />
             {smartSummary}
@@ -348,7 +363,7 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
         <div
           role="tablist"
           aria-label="Filter by items or skills"
-          className="inline-flex rounded-2xl border border-gray-200 bg-white p-1 shadow-2xs"
+          className="inline-flex rounded-2xl border border-[#F48FB1]/35 bg-white p-1 shadow-2xs"
         >
           {(
             [
@@ -368,8 +383,8 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
               }}
               className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
                 typeFilter === seg.id
-                  ? "bg-[#0F9D58] text-white shadow-2xs"
-                  : "text-[#6B7280] hover:text-[#1F2937]"
+                  ? "bg-[#8B1E3F] text-white shadow-2xs"
+                  : "text-[#5C5558] hover:text-[#8B1E3F]"
               }`}
             >
               {seg.label}
@@ -378,14 +393,14 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
         </div>
 
         {/* List vs Map toggle */}
-        <div className="inline-flex rounded-2xl border border-gray-200 bg-white p-1 shadow-2xs">
+        <div className="inline-flex rounded-2xl border border-[#F48FB1]/35 bg-white p-1 shadow-2xs">
           <button
             type="button"
             onClick={() => setViewMode("list")}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               viewMode === "list"
-                ? "bg-[#1F2937] text-white"
-                : "text-[#6B7280] hover:text-[#1F2937]"
+                ? "bg-[#8B1E3F] text-white"
+                : "text-[#5C5558] hover:text-[#8B1E3F]"
             }`}
           >
             <List className="h-3.5 w-3.5" />
@@ -396,8 +411,8 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
             onClick={() => setViewMode("map")}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               viewMode === "map"
-                ? "bg-[#1F2937] text-white"
-                : "text-[#6B7280] hover:text-[#1F2937]"
+                ? "bg-[#8B1E3F] text-white"
+                : "text-[#5C5558] hover:text-[#8B1E3F]"
             }`}
           >
             <MapIcon className="h-3.5 w-3.5" />
@@ -414,8 +429,8 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
             onClick={() => setSelectedCategoryId(null)}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
               selectedCategoryId === null
-                ? "bg-[#1F2937] text-white"
-                : "border border-gray-200 bg-white text-[#1F2937] hover:bg-gray-50"
+                ? "bg-[#8B1E3F] text-white"
+                : "border border-[#F48FB1]/40 bg-[#FFE6EE]/55 text-[#8B1E3F] hover:bg-[#FFE6EE]"
             }`}
           >
             All Categories
@@ -431,8 +446,8 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
                 }
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? "bg-[#0F9D58] text-white shadow-xs"
-                    : "border border-gray-200 bg-white text-[#1F2937] hover:bg-gray-50"
+                    ? "bg-[#8B1E3F] text-white shadow-xs"
+                    : "border border-[#F48FB1]/40 bg-[#FFE6EE]/55 text-[#8B1E3F] hover:bg-[#FFE6EE]"
                 }`}
               >
                 <CategoryIcon name={cat.name} />
@@ -443,44 +458,56 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
         </div>
       )}
 
-      {/* Home quick differentiator banner (warm, local, non-corporate) */}
+      {/* Home quick differentiator banner */}
       {mode === "home" && !debouncedSearch && (
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#0F9D58]/20 bg-gradient-to-r from-[#E8F7EF] via-white to-[#FFF7E0] p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#F48FB1]/40 bg-white p-4 shadow-[0_4px_20px_-4px_rgba(139,30,63,0.08)] sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#0F9D58] text-white">
-              <ShieldCheck className="h-5 w-5" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#8B1E3F] text-white">
+              <ShieldCheck className="h-5 w-5 text-[#F48FB1]" />
             </div>
             <div>
-              <p className="text-sm font-bold text-[#1F2937]">
+              <p className="text-sm font-bold text-[#2B2B2B]">
                 {t.earnBannerTitle}
               </p>
-              <p className="text-xs text-[#6B7280]">{t.earnBannerSub}</p>
+              <p className="text-xs text-[#5C5558]">{t.earnBannerSub}</p>
             </div>
           </div>
-          <Link href="/add" className="shrink-0">
-            <Button size="sm" variant="accent" className="w-full sm:w-auto">
-              <TrendingUp className="h-3.5 w-3.5" />
-              Estimate & List Yours
-            </Button>
-          </Link>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Link href="/properties">
+              <Button size="sm" variant="soft">
+                Properties &amp; Spaces
+              </Button>
+            </Link>
+            <Link href="/requests">
+              <Button size="sm" variant="outline">
+                Post a Need
+              </Button>
+            </Link>
+            <Link href="/add">
+              <Button size="sm" variant="accent">
+                <TrendingUp className="h-3.5 w-3.5" />
+                Estimate &amp; List Yours
+              </Button>
+            </Link>
+          </div>
         </div>
       )}
 
       {/* Near You + Radius Selector */}
       <div className="flex items-center justify-between pt-1">
         <div className="flex items-center gap-2">
-          <h2 className="text-base font-bold text-[#1F2937] sm:text-lg">
+          <h2 className="text-base font-bold text-[#2B2B2B] sm:text-lg">
             {t.nearYou}
           </h2>
           {!loading && (
-            <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-[#6B7280]">
+            <span className="rounded-full bg-[#FFE6EE] px-2.5 py-0.5 text-xs font-semibold text-[#8B1E3F]">
               {listings.length}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1 rounded-full border border-gray-200 bg-white p-1">
-          <span className="pl-2 text-[11px] font-medium text-[#6B7280]">
+        <div className="flex items-center gap-1 rounded-full border border-[#F48FB1]/40 bg-white p-1">
+          <span className="pl-2 text-[11px] font-medium text-[#5C5558]">
             {t.within}
           </span>
           {RADIUS_OPTIONS.map((r) => (
@@ -490,8 +517,8 @@ export function ExploreFeed({ mode = "home" }: ExploreFeedProps) {
               onClick={() => setRadiusKm(r)}
               className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                 radiusKm === r
-                  ? "bg-[#0F9D58] text-white"
-                  : "text-[#6B7280] hover:text-[#1F2937]"
+                  ? "bg-[#8B1E3F] text-white"
+                  : "text-[#5C5558] hover:text-[#8B1E3F]"
               }`}
             >
               {r} km
